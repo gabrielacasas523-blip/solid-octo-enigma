@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Werewolf: Night in the Village</title>
+<meta name="claude:search" content="A multiplayer Werewolf (Mafia-style) party game for classrooms and groups of 4 to 30. Players join with a four-letter code or QR code, get secret roles such as villager, werewolf, cop, doctor, hunter and witch, and play night and day rounds where players vanish. Includes a discussion timer and an optional teacher moderator view. Moonlit storybook look.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg1:#0d0b1f;--bg2:#2a1b4d;--card:rgba(32,27,60,.8);--ink:#efeaff;--mute:#a79fc9;--line:#4a3f7a;--acc:#f2c14e;--accink:#1b1530;--bad:#ff7b72;--ok:#8be3a8;--orb:#f6efd0;--star:1;color-scheme:dark}
+body[data-scene=day]{--bg1:#ffe9b8;--bg2:#ff9f7a;--card:rgba(255,250,240,.88);--ink:#3a2a1a;--mute:#7a6650;--line:#e0b98a;--acc:#9a3b1f;--accink:#fff;--bad:#a3261a;--ok:#1d6b3c;--orb:#ffd23f;--star:0;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{color:var(--ink);font:16px/1.45 Georgia,'Times New Roman',serif;background:linear-gradient(180deg,var(--bg1),var(--bg2)) fixed;transition:background .8s}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:var(--star);transition:opacity .8s;background:radial-gradient(1.5px 1.5px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 30% 70%,#fff,transparent),radial-gradient(2px 2px at 55% 30%,#fff,transparent),radial-gradient(1px 1px at 78% 12%,#fff,transparent),radial-gradient(1.5px 1.5px at 90% 60%,#fff,transparent),radial-gradient(1px 1px at 45% 88%,#fff,transparent),radial-gradient(1px 1px at 8% 90%,#fff,transparent);animation:tw 4s ease-in-out infinite alternate}
+@keyframes tw{from{filter:brightness(.6)}to{filter:brightness(1.4)}}
+#orb{position:fixed;top:70px;right:6vw;width:70px;height:70px;border-radius:50%;background:var(--orb);box-shadow:0 0 50px 12px var(--orb);opacity:.9;pointer-events:none;transition:all .8s}
+body[data-scene=night] #orb{box-shadow:inset -18px -6px 0 0 rgba(13,11,31,.25),0 0 50px 12px rgba(246,239,208,.35)}
+.hills{position:fixed;left:0;right:0;bottom:0;height:90px;pointer-events:none;background:radial-gradient(120% 100% at 20% 100%,rgba(0,0,0,.5) 55%,transparent 56%),radial-gradient(120% 100% at 80% 100%,rgba(0,0,0,.4) 50%,transparent 51%)}
+main{position:relative;max-width:640px;margin:0 auto;padding:16px 16px 110px}
+h1,h2,.role,.clock{font-family:Cinzel,Georgia,serif}h1{font-size:30px;margin:8px 0 4px;letter-spacing:1px;text-shadow:0 2px 14px rgba(0,0,0,.35)}h2{font-size:17px;margin:0 0 8px;letter-spacing:.5px}
+.mute{color:var(--mute);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0;backdrop-filter:blur(6px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+button,input,select{font:inherit;border-radius:10px;border:1px solid var(--line);padding:9px 13px;background:transparent;color:var(--ink)}
+input{width:100%;background:rgba(255,255,255,.08)}select option{color:#222}button{cursor:pointer}
+button.p{background:var(--acc);color:var(--accink);border-color:transparent;font-weight:700}button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.row>input{flex:1;min-width:130px}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.pick button.sel{background:var(--acc);color:var(--accink);font-weight:700}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.chip{border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:14px}
+.chip.gone{border-style:dashed;opacity:.6;animation:vanish 1.6s ease-out}.chip.gone .n{text-decoration:line-through;filter:blur(.6px)}
+@keyframes vanish{0%{opacity:1;filter:none;transform:scale(1)}50%{filter:blur(4px);transform:scale(1.08)}100%{opacity:.6;filter:none;transform:scale(1)}}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.role{font-size:24px;font-weight:800;text-align:center;padding:6px}.wolf{color:var(--bad)}.good{color:var(--ok)}
+.big{font-size:56px;text-align:center;line-height:1}.clock{font-size:44px;text-align:center;color:var(--acc)}
+.log p{margin:5px 0;padding-left:10px;border-left:2px solid var(--line)}
+.code{font-family:Cinzel,serif;font-size:60px;text-align:center;letter-spacing:10px;color:var(--acc)}
+#qr{display:flex;justify-content:center;padding:10px;background:#fff;border-radius:12px;width:max-content;margin:8px auto}
+details summary{cursor:pointer;font-weight:700}.how p{margin:6px 0}.how b{color:var(--acc)}.how h2{margin-top:14px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body data-scene="night"><div id="orb"></div><div class="hills"></div><main id="app"><p class="mute">Loading…</p></main>
+<script>
+const ROLES={werewolf:['🐺','Werewolf','Each night, hunt a villager (the pack agrees together). Win when wolves equal or outnumber everyone else.'],villager:['🧑‍🌾','Villager','No night power. Find the wolves by talking and voting.'],cop:['🕵️','Cop','Each night, investigate one player to learn if they are a werewolf.'],doctor:['🩺','Doctor','Each night, protect one player (yourself too) from the wolves.'],hunter:['🏹','Hunter','When you vanish for any reason, shoot one player to vanish with you.'],witch:['🧪','Witch','One-time heal potion for the wolves’ target, and one-time poison potion for anyone.']};
+const $=s=>document.querySelector(s);
+function h(t,a,...k){const e=document.createElement(t);for(const x in a||{}){if(x==='class')e.className=a[x];else if(x.startsWith('on'))e[x]=a[x];else if(a[x]!==false&&a[x]!=null)e.setAttribute(x,a[x]===true?'':a[x])}k.flat().forEach(c=>c!=null&&c!==false&&e.append(c.nodeType?c:document.createTextNode(c)));return e}
+let db,uid,code='',G=null,P={},offs=[],reveal=false,shown='',myName='',lastOpen=null,showQR=false,showHow=false,lang=/^es/i.test(navigator.language||'')?'es':'en';
+const gref=()=>db.doc('games/'+code),pdoc=i=>db.doc('games/'+code+'/players/'+i),pcol=()=>db.collection('games/'+code+'/players');
+const nm=i=>P[i]?.name||'Someone',RN=r=>ROLES[r][1],RI=r=>ROLES[r][0];
+const alive=()=>G&&G.alive?Object.keys(G.alive).filter(i=>G.alive[i]):[];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const cleanName=s=>s.trim().slice(0,20)||'Player';
+const link=()=>location.href.split('#')[0]+'#'+code;
+const RES={werewolf:'Cada noche, la manada elige a un aldeano para cazar. Ganas cuando los lobos igualan o superan al resto.',villager:'Sin poder nocturno. Descubre a los lobos hablando y votando.',cop:'Cada noche, investiga a un jugador para saber si es hombre lobo.',doctor:'Cada noche, protege a un jugador (¡también a ti!) de los lobos.',hunter:'Cuando desapareces, por el motivo que sea, disparas a un jugador para que desaparezca contigo.',witch:'Una poción de curación (para la víctima de los lobos) y una de veneno (para cualquiera). Cada una se usa una sola vez.'};
+const RNES={werewolf:'Hombre lobo',villager:'Aldeano',cop:'Policía',doctor:'Doctor',hunter:'Cazador',witch:'Bruja'};
+const HOW={en:[['The goal','Some players are secretly werewolves. The villagers must find and banish every wolf. The werewolves win when they equal or outnumber everyone else. Nobody is out for good in a scary way: players simply vanish, then watch the rest of the game.'],['Your secret role','When the game starts, tap “Show role” to see your role, then hide it again so nobody peeks. Keep it secret! You may bluff or share it, but that is your choice.'],['*'],['Night 🌙','Everyone closes their eyes (in class: heads down and silent). On your own screen, if your role has a night power, pick your target. Villagers just wait. When everyone is done, the host presses “Resolve night”.'],['Day ☀️','Everyone learns who vanished, and what role they had. Talk it out loud: who is acting suspicious? When the discussion timer ends, everyone votes. The player with the most votes vanishes. A tie means nobody vanishes. Then night falls again.'],['How to win','Villagers win when every werewolf has vanished. Werewolves win when they equal or outnumber the others.'],['Tips','Wolves: blend in and cast doubt on others. Special roles: revealing yourself can make you a target. Vanished players: stay silent and enjoy the show!']],es:[['El objetivo','Algunos jugadores son hombres lobo en secreto. Los aldeanos deben encontrar y desterrar a todos los lobos. Los lobos ganan cuando igualan o superan en número al resto. Nadie sale del juego de forma terrible: los jugadores simplemente desaparecen y siguen mirando la partida.'],['Tu rol secreto','Cuando empieza el juego, toca “Show role” para ver tu rol y vuelve a ocultarlo para que nadie mire. ¡Es un secreto! Puedes fingir o compartirlo, pero es decisión tuya.'],['*'],['La noche 🌙','Todos cierran los ojos (en clase: cabeza baja y en silencio). En tu propia pantalla, si tu rol tiene un poder nocturno, elige a tu objetivo. Los aldeanos solo esperan. Cuando todos terminan, el anfitrión pulsa “Resolve night”.'],['El día ☀️','Todos se enteran de quién desapareció y qué rol tenía. Hablen en voz alta: ¿quién actúa de forma sospechosa? Cuando termina el temporizador, todos votan. El jugador con más votos desaparece. Si hay empate, nadie desaparece. Luego vuelve la noche.'],['Cómo ganar','Los aldeanos ganan cuando todos los lobos han desaparecido. Los lobos ganan cuando igualan o superan en número a los demás.'],['Consejos','Lobos: mézclense con el pueblo y siembren dudas. Roles especiales: revelarse puede convertirte en objetivo. Jugadores que desaparecieron: ¡guarden silencio y disfruten del espectáculo!']]};
+function howCard(){
+  const c=h('div',{class:'card how'},h('div',{class:'row'},h('button',{onclick:()=>{showHow=!showHow;shown='';render()}},showHow?'✖ Close · Cerrar':'📖 How to play · Cómo jugar')));
+  if(showHow){
+    c.append(h('div',{class:'row'},...['en','es'].map(k=>h('button',{class:k===lang?'p':'',onclick:()=>{lang=k;shown='';render()}},k==='en'?'English':'Español'))));
+    HOW[lang].forEach(([t,x])=>{if(t==='*')c.append(h('h2',{},lang==='es'?'Los roles':'The roles'),...Object.keys(ROLES).map(r=>h('p',{},h('b',{},RI(r)+' '+(lang==='es'?RNES[r]:RN(r))+': '),lang==='es'?RES[r]:ROLES[r][2])));else c.append(h('h2',{},t),h('p',{},x))});
+  }
+  return c}
+function counts(n){const w=Math.floor((n+2)/4),c={werewolf:w,cop:n>=15?2:1,doctor:n>=5?1:0,hunter:n>=7?1:0,witch:n>=9?1:0};c.villager=Math.max(0,n-Object.values(c).reduce((a,b)=>a+b,0));return c}
+
+async function boot(){
+  try{db=await claude.use('db');const u=await claude.use('user');uid=u?await u.id():null}catch(e){}
+  if(!db||!uid){$('#app').replaceChildren(h('div',{class:'card'},h('h2',{},'Sign-in needed'),h('p',{},'This game saves its state with a signed-in viewer. Open it from your claude.ai account, and make sure the host shared it with edit or interact access.')));return}
+  addEventListener('hashchange',()=>enter(location.hash.slice(1).toUpperCase()));
+  setInterval(tick,500);enter(location.hash.slice(1).toUpperCase());
+}
+function enter(c){offs.forEach(f=>f());offs=[];G=null;P={};code=c;shown='';reveal=false;showQR=false;
+  if(!code){render();return}
+  offs.push(gref().onSnapshot(s=>{G=s.exists?s.data():false;render()},()=>{G=false;render()}));
+  offs.push(pcol().onSnapshot(s=>{P={};s.docs.forEach(d=>P[d.id]=d.data());render()},()=>{}))}
+async function create(){
+  const c=[...Array(4)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('');
+  await db.doc('games/'+c).set({host:uid,phase:'lobby',day:0,disc:120,roles:{},alive:{},log:[],invest:{},used:{},winner:null});
+  await db.doc('games/'+c+'/players/'+uid).set({name:cleanName($('#nm').value),act:null,vote:null,mod:false});
+  location.hash=c}
+const join=()=>pdoc(uid).set({name:cleanName($('#nm').value),act:null,vote:null,mod:false});
+const clearActs=()=>Promise.all(Object.keys(P).map(i=>pdoc(i).update({act:null,vote:null})));
+const setMine=(f,v)=>pdoc(uid).update({[f]:v});
+async function start(){
+  const ids=shuffle(Object.keys(P).filter(i=>!P[i].mod)),c=counts(ids.length),list=[];
+  for(const r in c)for(let k=0;k<c[r];k++)list.push(r);
+  const roles={},al={};shuffle(list).forEach((r,i)=>{roles[ids[i]]=r;al[ids[i]]=true});
+  await gref().update({phase:'night',day:1,roles,alive:al,log:['The mist rolls in. Night 1 falls…'],invest:{},used:{},winner:null,hunter:null,hunterUsed:false});
+  await clearActs()}
+function plural(ids){const c={};ids.forEach(t=>t&&(c[t]=(c[t]||0)+1));const m=Math.max(0,...Object.values(c));return Object.keys(c).filter(k=>c[k]===m).sort()}
+function wolfTarget(){const R=G.roles;return plural(alive().filter(i=>R[i]==='werewolf').map(i=>P[i]?.act))[0]||null}
+function win(A,R){const al=Object.keys(A).filter(i=>A[i]),w=al.filter(i=>R[i]==='werewolf').length;return !w?'village':w>=al.length-w?'wolves':null}
+async function settle(A,log,gone,next,extra={}){
+  const R=G.roles,wn=win(A,R),hv=gone.find(i=>R[i]==='hunter');
+  if(wn){log.push(wn==='wolves'?'The werewolves win!':'The village wins!');await gref().update({alive:A,log,phase:'over',winner:wn,hunter:null,...extra})}
+  else if(hv&&!G.hunterUsed)await gref().update({alive:A,log,phase:'hunter',hunter:hv,hunterUsed:true,next,...extra});
+  else{if(next.phase==='night')log.push(`Night ${next.day} falls…`);
+    await gref().update({alive:A,log,phase:next.phase,day:next.day,hunter:null,...(next.phase==='day'?{dayEnds:Date.now()+(G.disc||120)*1000}:{}),...extra})}
+  await clearActs()}
+const gl=(i,t)=>`${nm(i)} ${t} They were a ${RN(G.roles[i])}.`;
+async function resolveNight(){
+  const al=alive(),R=G.roles,A={...G.alive},log=G.log.slice(),used={...(G.used||{})},inv={...(G.invest||{})},v=wolfTarget();
+  const dr=al.find(i=>R[i]==='doctor'),sv=dr&&P[dr]?.act,wi=al.find(i=>R[i]==='witch'),wa=wi&&P[wi]?.act;
+  const heal=!!(v&&wa&&wa.heal&&!used.heal);if(heal)used.heal=true;
+  const poi=wa&&wa.poison&&!used.poison?wa.poison:null;if(poi)used.poison=true;
+  al.filter(i=>R[i]==='cop').forEach(c=>{const t=P[c]?.act;if(t)inv[c]={target:t,wolf:R[t]==='werewolf'}});
+  const gone=[];if(v&&v!==sv&&!heal)gone.push(v);if(poi&&!gone.includes(poi))gone.push(poi);
+  gone.forEach(i=>{A[i]=false;log.push('🌫️ '+gl(i,'disappeared in the night, leaving only a cloak.'))});
+  if(!gone.length)log.push('☀️ Dawn breaks. Nobody disappeared last night.');
+  await settle(A,log,gone,{phase:'day',day:G.day},{invest:inv,used})}
+async function tally(){
+  const al=alive(),A={...G.alive},log=G.log.slice(),top=plural(al.map(i=>P[i]?.vote)),gone=[];
+  if(top.length===1){A[top[0]]=false;gone.push(top[0]);log.push('🗳️ '+gl(top[0],'was banished by the village and vanished in a puff of smoke.'))}
+  else log.push('🗳️ The vote was tied or empty. Nobody vanished.');
+  await settle(A,log,gone,{phase:'night',day:G.day+1})}
+async function shoot(t){
+  const A={...G.alive},log=G.log.slice(),gone=[];
+  if(t){A[t]=false;gone.push(t);log.push('🏹 '+gl(t,`vanished, struck by ${nm(G.hunter)}'s last arrow.`))}else log.push('🏹 The hunter lowered the bow.');
+  const nx=G.next,wn=win(A,G.roles);
+  if(wn){log.push(wn==='wolves'?'The werewolves win!':'The village wins!');await gref().update({alive:A,log,phase:'over',winner:wn,hunter:null})}
+  else{if(nx.phase==='night')log.push(`Night ${nx.day} falls…`);await gref().update({alive:A,log,phase:nx.phase,day:nx.day,hunter:null,...(nx.phase==='day'?{dayEnds:Date.now()+(G.disc||120)*1000}:{})})}
+  await clearActs()}
+const again=()=>gref().update({phase:'lobby',roles:{},alive:{},log:[],invest:{},used:{},winner:null,day:0,hunter:null}).then(clearActs);
+function tick(){if(!G||G.phase!=='day')return;const left=Math.max(0,Math.ceil((G.dayEnds-Date.now())/1000)),c=$('#clock');
+  if(c)c.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');const o=left===0;if(lastOpen!==null&&o!==lastOpen)render()}
+const picker=(ids,field,cur,fn)=>h('div',{class:'pick'},ids.map(i=>h('button',{class:i===cur?'sel':'',onclick:()=>fn?fn(i):setMine(field,i)},nm(i)+(i===uid?' (you)':''))));
+
+function render(){
+  const app=$('#app');if(!db)return;
+  document.body.dataset.scene=G&&G.phase==='day'?'day':'night';
+  if(!code){if(shown==='home')return;shown='home';
+    app.replaceChildren(h('h1',{},'🌙 Werewolf'),h('p',{class:'mute'},'A game of secrets, suspicion and vanishing villagers. 4 to 30 players.'),
+      h('div',{class:'card'},h('h2',{},'Your name'),h('input',{id:'nm',placeholder:'Name',maxlength:20,value:myName,oninput:e=>myName=e.target.value})),
+      h('div',{class:'card'},h('h2',{},'Host a game'),h('button',{class:'p',onclick:create},'Create game')),
+      h('div',{class:'card'},h('h2',{},'Join with a code'),h('div',{class:'row'},h('input',{id:'cd',placeholder:'ABCD',maxlength:4,style:'text-transform:uppercase'}),h('button',{onclick:()=>{const c=$('#cd').value.trim().toUpperCase();if(c)location.hash=c}},'Join'))),howCard());return}
+  if(G===null){shown='';app.replaceChildren(h('p',{class:'mute'},'Loading game…'));return}
+  if(G===false){shown='';app.replaceChildren(h('div',{class:'card'},h('h2',{},'Game not found'),h('p',{},'Check the code '+code+'.'),h('button',{onclick:()=>location.hash=''},'Back')));return}
+  const me=P[uid],host=G.host===uid;
+  if(!me){
+    if(G.phase!=='lobby'){shown='';app.replaceChildren(h('div',{class:'card'},h('h2',{},'Game already started'),h('p',{},'Wait for the next round, then reload.')));return}
+    if(shown==='join')return;shown='join';
+    app.replaceChildren(h('h1',{},'Join game '+code),h('div',{class:'card'},h('input',{id:'nm',placeholder:'Your name',maxlength:20,value:myName,oninput:e=>myName=e.target.value}),h('p',{},h('button',{class:'p',onclick:join},'Join'))));return}
+  shown='game';
+  const ph=G.phase,R=G.roles||{},mod=!!me.mod,myRole=R[uid],amAlive=!!(G.alive||{})[uid],al=alive();
+  const open=ph==='day'&&Date.now()>=G.dayEnds;lastOpen=ph==='day'?open:null;
+  const out=[h('h1',{},'🌙 Werewolf'),h('div',{class:'row'},h('span',{class:'tag'},'Code '+code),h('button',{onclick:async e=>{try{await navigator.clipboard.writeText(link());e.target.textContent='Copied!'}catch(x){e.target.textContent=link()}}},'Copy invite link'),h('span',{class:'mute'},ph==='lobby'?'Lobby':ph==='over'?'Game over':ph==='hunter'?'The hunter’s last shot':(ph==='night'?'🌙 Night ':'☀️ Day ')+G.day))];
+  if(ph==='lobby'){
+    const n=Object.keys(P).filter(i=>!P[i].mod).length,c=counts(n);
+    out.push(h('div',{class:'card'},h('h2',{},'Gather the village'),h('div',{class:'mute'},'Show this code or QR to your class:'),h('div',{class:'code'},code),
+      h('div',{class:'row',style:'justify-content:center'},h('button',{onclick:()=>{showQR=!showQR;render()}},showQR?'Hide QR code':'Show QR code')),showQR?h('div',{id:'qr'}):null));
+    out.push(h('div',{class:'card'},h('h2',{},`Players (${n})`),h('div',{class:'chips'},Object.keys(P).map(i=>h('div',{class:'chip'},h('span',{class:'n'},nm(i)+(i===uid?' (you)':'')),P[i].mod?h('span',{class:'tag'},'moderator'):i===G.host?h('span',{class:'tag'},'host'):null))),
+      host?h('div',{},h('div',{class:'row'},h('label',{},h('input',{type:'checkbox',style:'width:auto',checked:mod,onchange:e=>setMine('mod',e.target.checked)}),' I’m moderating (teacher view, not playing)')),
+        h('div',{class:'row'},h('span',{},'Discussion timer:'),h('select',{onchange:e=>gref().update({disc:+e.target.value})},[60,120,180,300,480].map(s=>h('option',{value:s,selected:(G.disc||120)===s},s/60+' min')))),
+        n>=4?h('p',{class:'mute'},'Roles: '+Object.entries(c).filter(x=>x[1]).map(x=>`${RI(x[0])} ${x[1]} ${RN(x[0])}`).join(' · ')):null,
+        h('button',{class:'p',disabled:n<4,onclick:start},n<4?'Need 4+ players':'Start game')):h('p',{class:'mute'},'Waiting for the host to start…')));
+  }else{
+    if(!mod)out.push(h('div',{class:'card'},h('h2',{},'Your role'),reveal?h('div',{},h('div',{class:'big'},RI(myRole)),h('div',{class:'role '+(myRole==='werewolf'?'wolf':'good')},RN(myRole)),h('p',{class:'mute'},ROLES[myRole][2]),myRole==='werewolf'?h('p',{},'Your pack: '+Object.keys(R).filter(i=>R[i]==='werewolf').map(nm).join(', ')):null):h('p',{class:'mute'},'Hidden so nobody peeks.'),h('button',{onclick:()=>{reveal=!reveal;render()}},reveal?'Hide role':'Show role')));
+    if(ph==='night'&&amAlive&&!mod){
+      const c=h('div',{class:'card'}),mine=me.act;
+      if(myRole==='werewolf'){c.append(h('h2',{},'🐺 Choose your prey'),picker(al.filter(i=>R[i]!=='werewolf'),'act',mine),h('p',{class:'mute'},'Pack picks: '+al.filter(i=>R[i]==='werewolf').map(i=>nm(i)+'→'+(P[i]?.act?nm(P[i].act):'…')).join(', ')))}
+      else if(myRole==='doctor')c.append(h('h2',{},'🩺 Protect someone'),picker(al,'act',mine));
+      else if(myRole==='cop'){c.append(h('h2',{},'🕵️ Investigate someone'),picker(al.filter(i=>i!==uid),'act',mine));const r=(G.invest||{})[uid];if(r)c.append(h('p',{},`Last result: ${nm(r.target)} is ${r.wolf?'a WEREWOLF 🐺':'not a werewolf'}.`))}
+      else if(myRole==='witch'){const u=G.used||{},a=mine||{},v=wolfTarget();
+        c.append(h('h2',{},'🧪 Potions'),h('p',{},v?`The wolves are targeting ${nm(v)}.`:'The wolves have not chosen yet.'),
+          u.heal?h('p',{class:'mute'},'Heal potion used.'):h('button',{class:a.heal?'p':'',onclick:()=>setMine('act',{...a,heal:!a.heal})},a.heal?'✔ Healing the target':'Heal the target'),
+          u.poison?h('p',{class:'mute'},'Poison used.'):h('div',{},h('p',{class:'mute'},'Poison someone (optional):'),picker(al.filter(i=>i!==uid),'act',a.poison,i=>setMine('act',{...a,poison:a.poison===i?null:i}))))}
+      else c.append(h('h2',{},'💤 Night'),h('p',{class:'mute'},'You sleep. Stay quiet and wait for morning.'));
+      out.push(c)}
+    if(ph==='hunter'){const c=h('div',{class:'card'});
+      if(G.hunter===uid)c.append(h('h2',{},'🏹 Your last shot'),h('p',{},'You vanished! Take one player with you.'),picker(al,'',null,i=>shoot(i)),h('p',{},h('button',{onclick:()=>shoot(null)},'Lower the bow')));
+      else c.append(h('h2',{},'🏹 The hunter draws…'),h('p',{class:'mute'},'Wait for the final shot.'),host?h('button',{onclick:()=>shoot(null)},'Skip the shot (host)'):null);out.push(c)}
+    if(ph==='day'){const c=h('div',{class:'card'});c.append(h('h2',{},'☀️ The village debates'),h('div',{class:'clock',id:'clock'},'…'));
+      if(amAlive&&!mod){if(open)c.append(h('p',{class:'mute'},'Vote someone out. Plurality vanishes; ties spare everyone.'),picker(al.filter(i=>i!==uid),'vote',me.vote));else c.append(h('p',{class:'mute'},'Discuss out loud. Voting opens when the timer ends.'))}
+      out.push(c)}
+    if(!amAlive&&!mod&&ph!=='over'&&ph!=='lobby')out.push(h('div',{class:'card'},h('h2',{},'💨 You vanished'),h('p',{class:'mute'},'Watch quietly and keep the secrets.')));
+    if(ph==='over')out.push(h('div',{class:'card'},h('h2',{class:G.winner==='wolves'?'wolf':'good'},G.winner==='wolves'?'🐺 The werewolves win!':'🏡 The village wins!'),h('div',{class:'chips'},Object.keys(R).map(i=>h('div',{class:'chip'},h('span',{},nm(i)),h('span',{class:'tag'},RI(R[i])+' '+RN(R[i]))))),host?h('p',{},h('button',{class:'p',onclick:again},'Play again')):null));
+    if(host&&ph!=='over'){
+      const key=ph==='night'?'act':'vote',who=ph==='night'?al.filter(i=>['werewolf','doctor','cop','witch'].includes(R[i])):al,done=who.filter(i=>P[i]?.[key]).length;
+      const c=h('div',{class:'card'},h('h2',{},'🎭 Host controls'));
+      if(ph==='night'||ph==='day')c.append(h('p',{class:'mute'},`${done}/${who.length} ${ph==='night'?'night actions':'votes'} in.`));
+      if(ph==='day')c.append(h('div',{class:'row'},h('button',{onclick:()=>gref().update({dayEnds:Math.max(Date.now(),G.dayEnds)+60000})},'+1 min'),h('button',{onclick:()=>gref().update({dayEnds:Date.now()})},'Open voting now')));
+      if(ph==='night'||ph==='day')c.append(h('button',{class:'p',onclick:ph==='night'?resolveNight:tally},ph==='night'?'Resolve night':'Tally vote'));
+      if(mod){const v=wolfTarget(),vc={};al.forEach(i=>{const t=P[i]?.vote;if(t)vc[t]=(vc[t]||0)+1});
+        c.append(h('details',{open:true},h('summary',{},'Moderator view'),h('p',{class:'mute'},ph==='night'?(v?`Wolves target: ${nm(v)}`:'Wolves undecided'):'Votes: '+(Object.entries(vc).map(([k,n])=>nm(k)+' '+n).join(', ')||'none')),
+          h('div',{class:'chips'},Object.keys(R).map(i=>h('div',{class:'chip'},h('span',{class:G.alive[i]?'':'n'},nm(i)),h('span',{class:'tag'},RI(R[i])))))))}
+      out.push(c)}
+    out.push(h('div',{class:'card'},h('h2',{},'The village'),h('div',{class:'chips'},Object.keys(P).filter(i=>!P[i].mod).map(i=>{const d=G.alive&&!G.alive[i];return h('div',{class:'chip'+(d?' gone':'')},h('span',{class:'n'},(d?'💨 ':'')+nm(i)),d?h('span',{class:'tag'},RI(R[i])+' '+RN(R[i])):null)}))));
+    out.push(h('div',{class:'card log'},h('h2',{},'📜 Chronicle'),(G.log||[]).slice().reverse().map(l=>h('p',{},l))));
+  }
+  out.push(howCard());
+  out.push(h('p',{class:'mute'},'Fair-play game: roles are hidden by the interface, not encrypted. No peeking at page source!'));
+  app.replaceChildren(...out);
+  if(showQR&&ph==='lobby'&&typeof QRCode!=='undefined'&&$('#qr'))new QRCode($('#qr'),{text:link(),width:180,height:180});
+  tick();
+}
+boot();
+</script></body></html>
