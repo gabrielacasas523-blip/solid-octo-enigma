@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🐺 Werewolf — Online Multiplayer</title>
+  <!-- PeerJS allows direct browser-to-browser multiplayer on GitHub Pages -->
+  <script src="https://unpkg.com"></script>
+  <style>
+    :root {
+      --bg: #0f1020;
+      --card: #1a1c36;
+      --accent: #e94560;
+      --accent-hover: #ff5c77;
+      --secondary: #2b2e52;
+      --text: #f0f2f8;
+      --muted: #9da3c2;
+      --wolf: #ff4d4d;
+      --village: #4ade80;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 500px;
+      background: var(--card);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    h1 { font-size: 1.8rem; text-align: center; margin-bottom: 6px; }
+    .subtitle { text-align: center; color: var(--muted); font-size: 0.95rem; margin-bottom: 22px; }
+
+    .screen { display: none; }
+    .screen.active { display: block; animation: fadeIn 0.25s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--secondary);
+      background: #121326;
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+      margin-bottom: 12px;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+
+    button {
+      padding: 12px 18px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+      transition: background 0.15s, transform 0.1s;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:active { transform: scale(0.98); }
+    button.full { width: 100%; margin-top: 8px; }
+    button.secondary { background: var(--secondary); }
+    button.secondary:hover { background: #383c69; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .divider {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin: 16px 0;
+    }
+
+    .room-box {
+      background: #14152b;
+      border: 1px dashed var(--accent);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .room-code {
+      font-size: 1.7rem;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: var(--accent);
+      margin: 4px 0 8px 0;
+    }
+
+    .player-list {
+      list-style: none;
+      margin-bottom: 16px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .player-item, .board-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #14152b;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    .board-item.dead { opacity: 0.45; text-decoration: line-through; }
+
+    .role-card {
+      background: #14152b;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .phase-banner {
+      text-align: center;
+      padding: 12px;
+      border-radius: 10px;
+      background: #14152b;
+      margin-bottom: 12px;
+      font-weight: 700;
+      font-size: 1.15rem;
+    }
+
+    .status-msg {
+      background: rgba(233, 69, 96, 0.15);
+      border: 1px solid var(--accent);
+      padding: 10px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    .elim-btn {
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      background: var(--secondary);
+    }
+    .elim-btn:hover { background: var(--wolf); }
+
+    .error-text {
+      color: var(--wolf);
+      font-size: 0.9rem;
+      text-align: center;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🐺 Werewolf</h1>
+  <p class="subtitle">Online Multiplayer Edition</p>
+
+  <!-- SCREEN 1: HOME / JOIN -->
+  <div id="screen-home" class="screen active">
+    <input type="text" id="username-input" placeholder="Your Nickname..." maxlength="18" />
+    
+    <button class="full" onclick="hostGame()">Create New Room (Host)</button>
+    
+    <div class="divider">— OR JOIN A FRIEND'S ROOM —</div>
+    
+    <input type="text" id="room-code-input" placeholder="Enter 5-letter Room Code..." maxlength="5" style="text-transform: uppercase;" />
+    <button class="full secondary" onclick="joinGame()">Join Room</button>
+    
+    <p id="home-error" class="error-text"></p>
+  </div>
+
+  <!-- SCREEN 2: LOBBY -->
+  <div id="screen-lobby" class="screen">
+    <div class="room-box">
+      <div style="font-size: 0.85rem; color: var(--muted);">ROOM CODE</div>
+      <div id="display-room-code" class="room-code">-----</div>
+      <button class="secondary" style="padding: 8px 14px; font-size: 0.85rem;" onclick="copyInviteLink()">🔗 Copy Direct Invite Link</button>
+    </div>
+
+    <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 8px;">Players in Lobby:</p>
+    <ul id="lobby-player-list" class="player-list"></ul>
+
+    <div id="host-controls" style="display: none;">
+      <p id="lobby-role-preview" style="font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; text-align: center;"></p>
+      <button id="start-game-btn" class="full" onclick="startGame()" disabled>Start Game (Need 4+ Players)</button>
+    </div>
+
+    <div id="guest-waiting" style="display: none; text-align: center; color: var(--muted); padding: 10px;">
+      Waiting for the host to start the game...
+    </div>
+  </div>
+
+  <!-- SCREEN 3: ACTIVE GAME -->
+  <div id="screen-game" class="screen">
+    <div id="phase-banner" class="phase-banner">🌙 Night 1</div>
+
+    <!-- Private Secret Role Card (Only visible to YOU) -->
+    <div class="role-card">
+      <div style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px;">Your Secret Role</div>
+      <div id="my-role-title" style="font-size: 1.5rem; font-weight: 800; margin: 6px 0;">🐺 Werewolf</div>
+      <p id="my-role-desc" style="font-size: 0.88rem; color: var(--muted); line-height: 1.4;"></p>
+    </div>
+
+    <div id="phase-instructions" class="status-msg"></div>
+
+    <div id="game-board"></div>
+
+    <!-- Host-Only Phase Controls -->
+    <div id="host-game-controls" style="display: none; margin-top: 14px;">
+      <button class="full secondary" onclick="togglePhase()">Switch Day / Night Phase</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 4: GAME OVER -->
+  <div id="screen-gameover" class="screen">
+    <div style="text-align: center; padding: 10px 0;">
+      <h2 id="winner-title" style="font-size: 1.8rem; margin-bottom: 8px;">🏆 Villagers Win!</h2>
+      <p id="winner-reason" style="color: var(--muted); margin-bottom: 18px;"></p>
+      <div id="final-roles" style="text-align: left; margin-bottom: 18px;"></div>
+      <button id="play-again-btn" class="full" onclick="backToLobby()" style="display: none;">Return to Lobby</button>
+      <p id="guest-restart-msg" style="color: var(--muted); font-size: 0.9rem; display: none;">Waiting for host to return to lobby...</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const ROOM_PREFIX = "ww-game-room-";
+  let peer = null;
+  let isHost = false;
+  let myId = "";
+  let myName = "";
+  let roomCode = "";
+  let connections = {}; // Host stores guest connections here
+  let hostConn = null;  // Guest stores connection to host here
+
+  // Shared game state (controlled by Host, synced to everyone)
+  let gameState = {
+    status: "lobby", // lobby | playing | gameover
+    round: 1,
+    isNight: true,
+    players: [], // { id, name, role, alive }
+    winnerTitle: "",
+    winnerReason: ""
+  };
+
+  const ROLES = {
+    Werewolf: {
+      icon: "🐺",
+      team: "wolf",
+      desc: "Secretly eliminate a villager at night. Blend in during the day!"
+    },
+    Seer: {
+      icon: "🔮",
+      team: "village",
+      desc: "Each night, ask the moderator to check if one player is a Werewolf."
+    },
+    Doctor: {
+      icon: "🩺",
+      team: "village",
+      desc: "Each night, choose one player to protect from a Werewolf attack."
+    },
+    Villager: {
+      icon: "🧑‍🌾",
+      team: "village",
+      desc: "Discuss during the day and vote to eliminate the Werewolves."
+    }
+  };
+
+  // Auto-fill room code if opened via invite link (?room=XXXXX)
+  window.onload = () => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("room");
+    if (code) {
+      document.getElementById("room-code-input").value = code.toUpperCase();
+    }
+  };
+
+  function generateCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let res = "";
+    for (let i = 0; i < 5; i++) res += chars[Math.floor(Math.random() * chars.length)];
+    return res;
+  }
+
+  function showError(msg) {
+    document.getElementById("home-error").innerText = msg;
+  }
+
+  // --- HOST FLOW ---
+  function hostGame() {
+    myName = document.getElementById("username-input").value.trim();
+    if (!myName) return showError("Please enter your nickname first.");
+
+    isHost = true;
+    roomCode = generateCode();
+    showError("Creating room...");
+
+    peer = new Peer(ROOM_PREFIX + roomCode);
+
+    peer.on("open", (id) => {
+      myId = id;
+      gameState.players = [{ id: myId, name: myName, role: "", alive: true }];
+      switchScreen("screen-lobby");
+      renderUI();
+    });
+
+    peer.on("connection", (conn) => {
+      conn.on("data", (data) => {
